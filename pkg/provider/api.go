@@ -69,6 +69,9 @@ type SlackAPI interface {
 	// Edge API methods
 	ClientUserBoot(ctx context.Context) (*edge.ClientUserBootResponse, error)
 
+	// Auth info
+	AuthResponse() *slack.AuthTestResponse
+
 	// Access to raw clients
 	Raw() struct {
 		Slack *slack.Client

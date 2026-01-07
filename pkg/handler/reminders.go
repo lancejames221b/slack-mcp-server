@@ -41,9 +41,14 @@ func (h *RemindersHandler) RemindersAddHandler(ctx context.Context, request mcp.
 		}
 	}
 
-	// If no user specified, default to "me" (current authenticated user)
+	// If no user specified, use the authenticated user ID
 	if userID == "" {
-		userID = "me"
+		authResp := h.provider.Slack().AuthResponse()
+		if authResp != nil && authResp.UserID != "" {
+			userID = authResp.UserID
+		} else {
+			return mcp.NewToolResultError("Could not determine authenticated user ID"), nil
+		}
 	}
 
 	// Add reminder using slack-go API - use AddUserReminder for user reminders
