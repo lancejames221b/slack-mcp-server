@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -48,7 +49,20 @@ type Message struct {
 	Text      string `json:"text"`
 	Time      string `json:"time"`
 	Reactions string `json:"reactions,omitempty"`
+	FileCount int    `json:"fileCount" csv:"fileCount"`
+	Files     string `json:"files,omitempty" csv:"files"`
 	Cursor    string `json:"cursor"`
+}
+
+type FileMetadata struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Mimetype string `json:"mimetype"`
+	Size     int    `json:"size"`
+	IsImage  bool   `json:"isImage"`
+	ThumbURL string `json:"thumbUrl,omitempty"`
+	Width    int    `json:"width,omitempty"`
+	Height   int    `json:"height,omitempty"`
 }
 
 type User struct {
@@ -397,6 +411,9 @@ func (ch *ConversationsHandler) convertMessagesFromHistory(slackMessages []slack
 		}
 		reactionsString := strings.Join(reactionParts, "|")
 
+		// Extract file metadata
+		fileCount, filesJSON := extractFileMetadata(msg.Files)
+
 		messages = append(messages, Message{
 			MsgID:     msg.Timestamp,
 			UserID:    msg.User,
@@ -407,6 +424,8 @@ func (ch *ConversationsHandler) convertMessagesFromHistory(slackMessages []slack
 			ThreadTs:  msg.ThreadTimestamp,
 			Time:      timestamp,
 			Reactions: reactionsString,
+			FileCount: fileCount,
+			Files:     filesJSON,
 		})
 	}
 
@@ -445,6 +464,7 @@ func (ch *ConversationsHandler) convertMessagesFromSearch(slackMessages []slack.
 
 		msgText := msg.Text + text.AttachmentsTo2CSV(msg.Text, msg.Attachments)
 
+		// Note: SearchMessage doesn't include Files field, so file metadata not available in search
 		messages = append(messages, Message{
 			MsgID:     msg.Timestamp,
 			UserID:    msg.User,
@@ -455,6 +475,8 @@ func (ch *ConversationsHandler) convertMessagesFromSearch(slackMessages []slack.
 			ThreadTs:  threadTs,
 			Time:      timestamp,
 			Reactions: "",
+			FileCount: 0,
+			Files:     "",
 		})
 	}
 
@@ -743,6 +765,54 @@ func getUserInfo(userID string, usersMap map[string]slack.User) (userName, realN
 
 func getBotInfo(botID string) (userName, realName string, ok bool) {
 	return botID, botID, true
+}
+
+// extractFileMetadata extracts file metadata from Slack message files
+func extractFileMetadata(files []slack.File) (int, string) {
+	if len(files) == 0 {
+		return 0, ""
+	}
+
+	fileMetadataList := make([]FileMetadata, 0, len(files))
+	for _, f := range files {
+		isImage := strings.HasPrefix(f.Mimetype, "image/")
+
+		metadata := FileMetadata{
+			ID:       f.ID,
+			Name:     f.Name,
+			Mimetype: f.Mimetype,
+			Size:     f.Size,
+			IsImage:  isImage,
+		}
+
+		// Add thumbnail URL if available (for images)
+		if isImage {
+			if f.Thumb360 != "" {
+				metadata.ThumbURL = f.Thumb360
+			} else if f.Thumb480 != "" {
+				metadata.ThumbURL = f.Thumb480
+			} else if f.Thumb160 != "" {
+				metadata.ThumbURL = f.Thumb160
+			}
+
+			if f.OriginalW > 0 {
+				metadata.Width = f.OriginalW
+			}
+			if f.OriginalH > 0 {
+				metadata.Height = f.OriginalH
+			}
+		}
+
+		fileMetadataList = append(fileMetadataList, metadata)
+	}
+
+	// Marshal to JSON
+	filesJSON, err := json.Marshal(fileMetadataList)
+	if err != nil {
+		return len(files), fmt.Sprintf("[{\"error\":\"failed to marshal file metadata: %v\"}]", err)
+	}
+
+	return len(files), string(filesJSON)
 }
 
 func limitByNumeric(limit string, defaultLimit int) (int, error) {

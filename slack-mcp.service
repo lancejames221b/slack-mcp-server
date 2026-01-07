@@ -1,0 +1,16 @@
+[Unit]
+Description=Slack MCP Server
+After=network.target
+
+[Service]
+Type=simple
+User=lj
+WorkingDirectory=/home/lj/dev/slack-todo/slack-mcp
+ExecStart=/home/lj/dev/slack-todo/slack-mcp/start-server.sh
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

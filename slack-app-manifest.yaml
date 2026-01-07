@@ -1,0 +1,111 @@
+_metadata:
+  major_version: 1
+  minor_version: 0
+
+display_information:
+  name: Slack MCP Server
+  description: AI-powered Slack integration via Model Context Protocol
+  background_color: "#4A154B"
+  long_description: |
+    Full-featured MCP server for Slack providing AI assistants with
+    complete workspace access including messaging, search, files,
+    reactions, reminders, pins, stars, bookmarks, canvases, DND,
+    user groups, and user presence management.
+
+features:
+  bot_user:
+    display_name: Slack MCP
+    always_online: false
+  app_home:
+    home_tab_enabled: false
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+
+oauth_config:
+  redirect_urls:
+    - https://localhost:3000/oauth/callback
+  scopes:
+    user:
+      # === MESSAGING & CHANNELS ===
+      - channels:read
+      - channels:write
+      - channels:history
+      - groups:read
+      - groups:write
+      - groups:history
+      - im:read
+      - im:write
+      - im:history
+      - mpim:read
+      - mpim:write
+      - mpim:history
+      - chat:write
+
+      # === FILES ===
+      - files:read
+      - files:write
+
+      # === REACTIONS ===
+      - reactions:read
+      - reactions:write
+
+      # === REMINDERS ===
+      - reminders:read
+      - reminders:write
+
+      # === SEARCH ===
+      - search:read
+
+      # === USERS ===
+      - users:read
+      - users:write
+      - users.profile:read
+      - users.profile:write
+
+      # === TEAM ===
+      - team:read
+
+      # === IDENTITY ===
+      - identify
+
+      # === PINS ===
+      - pins:read
+      - pins:write
+
+      # === STARS/SAVED ITEMS ===
+      - stars:read
+      - stars:write
+
+      # === BOOKMARKS ===
+      - bookmarks:read
+      - bookmarks:write
+
+      # === CANVASES ===
+      - canvases:read
+      - canvases:write
+
+      # === DO NOT DISTURB ===
+      - dnd:read
+      - dnd:write
+
+      # === USER GROUPS ===
+      - usergroups:read
+      - usergroups:write
+
+      # === EMOJI ===
+      - emoji:read
+
+      # === CALLS/HUDDLES ===
+      - calls:read
+      - calls:write
+
+    bot:
+      - channels:read
+      - chat:write
+      - files:read
+      - users:read
+
+settings:
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

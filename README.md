@@ -15,7 +15,8 @@ This feature-rich Slack MCP Server has:
 - **Smart History**: Fetch messages with pagination by date (d1, 7d, 1m) or message count.
 - **Search Messages**: Search messages in channels, threads, and DMs using various filters like date, user, and content.
 - **Safe Message Posting**: The `conversations_add_message` tool is disabled by default for safety. Enable it via an environment variable, with optional channel restrictions.
-- **DM and Group DM support**: Retrieve direct messages and group direct messages.
+- **DM and Group DM support**: Retrieve direct messages and multi-person group DMs (MPIMs). Use the `check_dms` tool to see all recent DM activity at once.
+- **Image Support for AI**: Messages automatically include file metadata (images, documents, etc.). Use the `files_get_image` tool to fetch and analyze image content for visual AI tasks.
 - **Embedded user information**: Embed user information in messages, for better context.
 - **Cache support**: Cache users and channels for faster access.
 - **Stdio/SSE/HTTP Transports & Proxy Support**: Use the server with any MCP client that supports Stdio, SSE or HTTP transports, and configure it to route outgoing requests through a proxy if needed.
@@ -30,7 +31,15 @@ This feature-rich Slack MCP Server has:
 
 ## Tools
 
-### 1. conversations_history:
+### 1. check_dms:
+Check all direct messages (DMs) for recent activity. This retrieves recent messages from all 1-on-1 DMs and multi-person DMs (MPIMs/group DMs), making it easy to see what messages you've received across all your direct conversations.
+- **Parameters:**
+  - `limit` (number, default: 10): Maximum number of recent DM conversations to retrieve. Must be between 1 and 100.
+  - `time_window` (string, default: "1d"): Time window to check for messages in duration format. Examples: '1d' (1 day), '2d' (2 days), '1w' (1 week), '30d' (30 days).
+- **Returns:** CSV with columns: channelID, channelName, channelType, isGroupDM, memberCount, unreadCount, lastMessage, lastTime
+- **Note:** This tool automatically includes both regular DMs (1-on-1) and group DMs (MPIMs like "Ben Ommen, Junho Kim, 2 others").
+
+### 2. conversations_history:
 Get messages from the channel (or DM) by channel_id, the last row/column in the response is used as 'cursor' parameter for pagination if not empty
 - **Parameters:**
   - `channel_id` (string, required):     - `channel_id` (string): ID of the channel in format Cxxxxxxxxxx or its name starting with `#...` or `@...` aka `#general` or `@username_dm`.
@@ -77,10 +86,26 @@ Search messages in a public channel, private channel, or direct message (DM, or 
 ### 5. channels_list:
 Get list of channels
 - **Parameters:**
-  - `channel_types` (string, required): Comma-separated channel types. Allowed values: `mpim`, `im`, `public_channel`, `private_channel`. Example: `public_channel,private_channel,im`
+  - `channel_types` (string, required): Comma-separated channel types. Allowed values: `mpim`, `im`, `public_channel`, `private_channel`. Example: `public_channel,private_channel,im,mpim`
   - `sort` (string, optional): Type of sorting. Allowed values: `popularity` - sort by number of members/participants in each channel.
   - `limit` (number, default: 100): The maximum number of items to return. Must be an integer between 1 and 1000 (maximum 999).
   - `cursor` (string, optional): Cursor for pagination. Use the value of the last row and column in the response as next_cursor field returned from the previous request.
+- **Note:** To retrieve all direct messages including group DMs (MPIMs), use `channel_types="im,mpim"`. Group DMs appear with names like "Ben Ommen, Junho Kim, 2 others".
+
+### 6. files_get_image:
+Fetch an image file from Slack and return it as base64-encoded data for AI visual analysis. Messages automatically include file metadata; use this tool when you need to actually see and analyze image content.
+- **Parameters:**
+  - `file_id` (string, required): The Slack file ID from message file metadata (e.g., from `conversations_history` response)
+  - `size` (string, default: "thumb"): Image size to fetch:
+    - `"thumb"` - Thumbnail (360px, recommended for performance)
+    - `"medium"` - Medium resolution (720-960px)
+    - `"full"` - Original full resolution (may be large)
+- **Returns:** Base64-encoded image with MIME type, suitable for AI vision analysis
+- **Example workflow:**
+  1. Call `conversations_history` → see `fileCount` and `files` fields in messages
+  2. Extract `file_id` from the files JSON metadata
+  3. Call `files_get_image` with that `file_id` to view the actual image
+- **Note:** Only works with image files (PNG, JPG, GIF, etc.). Returns error for non-image files.
 
 ## Resources
 

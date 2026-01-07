@@ -68,6 +68,12 @@ type SlackAPI interface {
 
 	// Edge API methods
 	ClientUserBoot(ctx context.Context) (*edge.ClientUserBootResponse, error)
+
+	// Access to raw clients
+	Raw() struct {
+		Slack *slack.Client
+		Edge  *edge.Client
+	}
 }
 
 type MCPSlackClient struct {
